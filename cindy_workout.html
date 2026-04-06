@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CINDY // 20 MIN AMRAP</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --panel: #111111;
+    --border: #1e1e1e;
+    --accent: #e8ff00;
+    --accent-dim: #9aaa00;
+    --danger: #ff2e2e;
+    --text: #f0f0f0;
+    --muted: #444;
+    --green: #00ff88;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+    user-select: none;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(232,255,0,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(232,255,0,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    width: min(600px, 95vw);
+  }
+
+  /* Header */
+  .header {
+    width: 100%;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0 4px 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+
+  .title {
+    font-family: 'Black Ops One', cursive;
+    font-size: clamp(28px, 6vw, 42px);
+    color: var(--accent);
+    letter-spacing: 4px;
+    text-shadow: 0 0 20px rgba(232,255,0,0.3);
+  }
+
+  .subtitle {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  /* Timer block */
+  .timer-block {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 32px 24px 28px;
+    position: relative;
+    margin-bottom: 16px;
+  }
+
+  .timer-block::before {
+    content: 'TIME REMAINING';
+    position: absolute;
+    top: -9px;
+    left: 20px;
+    background: var(--panel);
+    padding: 0 8px;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+  }
+
+  .timer-display {
+    font-family: 'Black Ops One', cursive;
+    font-size: clamp(72px, 18vw, 120px);
+    text-align: center;
+    letter-spacing: 8px;
+    line-height: 1;
+    transition: color 0.3s;
+    color: var(--text);
+  }
+
+  .timer-display.warning { color: var(--danger); text-shadow: 0 0 30px rgba(255,46,46,0.4); }
+  .timer-display.running { color: var(--accent); text-shadow: 0 0 30px rgba(232,255,0,0.2); }
+
+  /* Progress bar */
+  .progress-track {
+    width: 100%;
+    height: 3px;
+    background: var(--border);
+    margin-top: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    width: 100%;
+    transform-origin: left;
+    transition: width 1s linear, background 0.5s;
+  }
+
+  .progress-fill.warning { background: var(--danger); }
+
+  /* Counter block */
+  .counter-block {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 28px 24px;
+    position: relative;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .counter-block::before {
+    content: 'ROUNDS COMPLETE';
+    position: absolute;
+    top: -9px;
+    left: 20px;
+    background: var(--panel);
+    padding: 0 8px;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+  }
+
+  .counter-display {
+    font-family: 'Black Ops One', cursive;
+    font-size: clamp(64px, 16vw, 100px);
+    letter-spacing: 4px;
+    line-height: 1;
+    color: var(--green);
+    text-shadow: 0 0 20px rgba(0,255,136,0.2);
+    transition: transform 0.08s ease;
+  }
+
+  .counter-display.bump {
+    transform: scale(1.15);
+  }
+
+  .counter-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .pace-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+  }
+
+  .pace-value {
+    font-size: 22px;
+    color: var(--text);
+    letter-spacing: 2px;
+  }
+
+  /* Controls */
+  .controls {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  button {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 14px;
+    border: 1px solid;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: transparent;
+  }
+
+  .btn-start {
+    border-color: var(--accent);
+    color: var(--accent);
+    grid-column: 1 / -1;
+  }
+
+  .btn-start:hover, .btn-start:focus {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  .btn-start:disabled {
+    border-color: var(--muted);
+    color: var(--muted);
+    cursor: default;
+    background: transparent;
+  }
+
+  .btn-reset {
+    border-color: var(--muted);
+    color: var(--muted);
+  }
+
+  .btn-reset:hover {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  .btn-minus {
+    border-color: var(--muted);
+    color: var(--muted);
+  }
+
+  .btn-minus:hover {
+    border-color: var(--text);
+    color: var(--text);
+  }
+
+  /* Hint */
+  .hint {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-align: center;
+    text-transform: uppercase;
+    padding-bottom: 4px;
+  }
+
+  .hint span {
+    color: var(--accent-dim);
+  }
+
+  /* Workout info */
+  .workout-info {
+    width: 100%;
+    border-top: 1px solid var(--border);
+    margin-top: 8px;
+    padding-top: 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 0;
+  }
+
+  .wod-item {
+    text-align: center;
+    padding: 8px;
+    border-right: 1px solid var(--border);
+  }
+
+  .wod-item:last-child { border-right: none; }
+
+  .wod-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .wod-val {
+    font-size: 15px;
+    color: var(--text);
+    letter-spacing: 1px;
+  }
+
+  /* Done overlay */
+  .done-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.92);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s;
+  }
+
+  .done-overlay.visible {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .done-title {
+    font-family: 'Black Ops One', cursive;
+    font-size: clamp(36px, 9vw, 64px);
+    color: var(--accent);
+    letter-spacing: 6px;
+    text-shadow: 0 0 40px rgba(232,255,0,0.5);
+    margin-bottom: 12px;
+  }
+
+  .done-sub {
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    margin-bottom: 48px;
+  }
+
+  .done-score {
+    font-family: 'Black Ops One', cursive;
+    font-size: clamp(80px, 20vw, 140px);
+    color: var(--green);
+    text-shadow: 0 0 50px rgba(0,255,136,0.4);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .done-score-label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    margin-bottom: 48px;
+  }
+
+  .done-reset {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 4px;
+    padding: 16px 40px;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    background: transparent;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.15s;
+  }
+
+  .done-reset:hover {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  /* Flash effect on spacebar */
+  @keyframes flash {
+    0% { opacity: 1; }
+    50% { opacity: 0.5; }
+    100% { opacity: 1; }
+  }
+
+  .flash { animation: flash 0.1s ease; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="title">CINDY</div>
+    <div class="subtitle">20 MIN AMRAP</div>
+  </div>
+
+  <div class="timer-block">
+    <div class="timer-display" id="timerDisplay">20:00</div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <div class="counter-block">
+    <div class="counter-display" id="counterDisplay">0</div>
+    <div class="counter-right">
+      <div class="pace-label">ROUNDS/MIN</div>
+      <div class="pace-value" id="paceDisplay">—</div>
+      <div class="pace-label" style="margin-top:8px;">ELAPSED</div>
+      <div class="pace-value" id="elapsedDisplay">0:00</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn-start" id="startBtn" onclick="handleStartPause()">START</button>
+    <button class="btn-minus" onclick="decrement()">— UNDO</button>
+    <button class="btn-reset" onclick="resetAll()">↺ RESET</button>
+  </div>
+
+  <div class="hint">Press <span>SPACEBAR</span> to count a round</div>
+
+  <div class="workout-info">
+    <div class="wod-item">
+      <div class="wod-label">Pull-ups</div>
+      <div class="wod-val">5 reps</div>
+    </div>
+    <div class="wod-item">
+      <div class="wod-label">Push-ups</div>
+      <div class="wod-val">10 reps</div>
+    </div>
+    <div class="wod-item">
+      <div class="wod-label">Squats</div>
+      <div class="wod-val">15 reps</div>
+    </div>
+  </div>
+</div>
+
+<div class="done-overlay" id="doneOverlay">
+  <div class="done-title">TIME'S UP</div>
+  <div class="done-sub">CINDY // 20 MIN AMRAP</div>
+  <div class="done-score" id="doneScore">0</div>
+  <div class="done-score-label">ROUNDS COMPLETED</div>
+  <button class="done-reset" onclick="resetAll()">NEW SESSION</button>
+</div>
+
+<script>
+  const TOTAL_SECONDS = 20 * 60;
+
+  let timeLeft = TOTAL_SECONDS;
+  let count = 0;
+  let running = false;
+  let interval = null;
+  let startTime = null;
+  let elapsed = 0;
+
+  const timerDisplay = document.getElementById('timerDisplay');
+  const counterDisplay = document.getElementById('counterDisplay');
+  const progressFill = document.getElementById('progressFill');
+  const startBtn = document.getElementById('startBtn');
+  const paceDisplay = document.getElementById('paceDisplay');
+  const elapsedDisplay = document.getElementById('elapsedDisplay');
+  const doneOverlay = document.getElementById('doneOverlay');
+  const doneScore = document.getElementById('doneScore');
+
+  function formatTime(s) {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+  }
+
+  function updateDisplay() {
+    timerDisplay.textContent = formatTime(timeLeft);
+
+    const pct = (timeLeft / TOTAL_SECONDS) * 100;
+    progressFill.style.width = pct + '%';
+
+    const isWarning = timeLeft <= 60;
+    timerDisplay.className = 'timer-display' + (isWarning ? ' warning' : (running ? ' running' : ''));
+    progressFill.className = 'progress-fill' + (isWarning ? ' warning' : '');
+
+    counterDisplay.textContent = count;
+
+    const elapsedSec = TOTAL_SECONDS - timeLeft;
+    const elapsedMin = elapsedSec / 60;
+    if (elapsedSec > 0 && count > 0) {
+      paceDisplay.textContent = (count / elapsedMin).toFixed(1);
+    } else {
+      paceDisplay.textContent = '—';
+    }
+
+    const em = Math.floor(elapsedSec / 60);
+    const es = elapsedSec % 60;
+    elapsedDisplay.textContent = `${em}:${String(es).padStart(2,'0')}`;
+  }
+
+  function handleStartPause() {
+    if (!running && timeLeft > 0) {
+      running = true;
+      startBtn.textContent = 'PAUSE';
+      interval = setInterval(() => {
+        timeLeft--;
+        updateDisplay();
+        if (timeLeft <= 0) {
+          clearInterval(interval);
+          running = false;
+          startBtn.disabled = true;
+          showDone();
+        }
+      }, 1000);
+    } else if (running) {
+      running = false;
+      clearInterval(interval);
+      startBtn.textContent = 'RESUME';
+    }
+  }
+
+  function increment() {
+    if (!running) return;
+    count++;
+    counterDisplay.classList.remove('bump');
+    void counterDisplay.offsetWidth;
+    counterDisplay.classList.add('bump');
+    setTimeout(() => counterDisplay.classList.remove('bump'), 80);
+    updateDisplay();
+  }
+
+  function decrement() {
+    if (count > 0) {
+      count--;
+      updateDisplay();
+    }
+  }
+
+  function resetAll() {
+    clearInterval(interval);
+    running = false;
+    timeLeft = TOTAL_SECONDS;
+    count = 0;
+    startBtn.textContent = 'START';
+    startBtn.disabled = false;
+    doneOverlay.classList.remove('visible');
+    updateDisplay();
+  }
+
+  function showDone() {
+    doneScore.textContent = count;
+    doneOverlay.classList.add('visible');
+  }
+
+  // Spacebar handler
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (running) {
+        increment();
+      } else if (timeLeft === TOTAL_SECONDS) {
+        handleStartPause();
+      }
+    }
+  });
+
+  // Also allow tapping the counter display on mobile
+  counterDisplay.addEventListener('click', increment);
+
+  updateDisplay();
+</script>
+</body>
+</html>

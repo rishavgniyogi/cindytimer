@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CINDY — 20 MIN AMRAP</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --border: #1e1e1e;
+    --accent: #e8ff47;
+    --accent-dim: rgba(232,255,71,0.12);
+    --accent-glow: rgba(232,255,71,0.3);
+    --text: #f0f0f0;
+    --muted: #555;
+    --danger: #ff4747;
+    --danger-dim: rgba(255,71,71,0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Subtle grid texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(232,255,71,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(232,255,71,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* ── Header ── */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 48px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 20px;
+  }
+
+  .title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 52px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .subtitle {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    line-height: 1.6;
+    text-align: right;
+  }
+
+  /* ── Timer ── */
+  .timer-block {
+    text-align: center;
+    margin-bottom: 36px;
+    position: relative;
+  }
+
+  .timer-ring {
+    width: 260px;
+    height: 260px;
+    margin: 0 auto 24px;
+    position: relative;
+  }
+
+  .timer-ring svg {
+    transform: rotate(-90deg);
+    width: 100%;
+    height: 100%;
+  }
+
+  .ring-bg {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 4;
+  }
+
+  .ring-progress {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-dasharray: 754;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1s linear, stroke 0.5s;
+    filter: drop-shadow(0 0 8px var(--accent-glow));
+  }
+
+  .ring-progress.danger {
+    stroke: var(--danger);
+    filter: drop-shadow(0 0 8px rgba(255,71,71,0.5));
+  }
+
+  .timer-face {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+
+  .timer-display {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 72px;
+    letter-spacing: 4px;
+    line-height: 1;
+    transition: color 0.5s;
+  }
+
+  .timer-display.danger { color: var(--danger); }
+
+  .timer-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* ── Counter ── */
+  .counter-block {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    margin-bottom: 28px;
+  }
+
+  .counter-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 120px;
+    line-height: 1;
+    color: var(--text);
+    transition: transform 0.08s ease, color 0.3s;
+    text-shadow: 0 0 40px rgba(240,240,240,0.08);
+  }
+
+  .counter-num.bump {
+    transform: scale(1.12);
+    color: var(--accent);
+  }
+
+  .counter-side {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-left: 20px;
+    border-left: 1px solid var(--border);
+  }
+
+  .counter-stat {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .counter-stat span {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  /* ── Controls ── */
+  .controls {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 48px;
+  }
+
+  .btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 12px 28px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn:hover { border-color: var(--muted); color: var(--text); }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+    font-weight: 500;
+  }
+
+  .btn-primary:hover {
+    background: #d4e830;
+    border-color: #d4e830;
+    color: #000;
+    box-shadow: 0 0 20px var(--accent-glow);
+  }
+
+  /* Spacebar hint */
+  .spacebar-hint {
+    text-align: center;
+    margin-bottom: 48px;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .key {
+    display: inline-block;
+    padding: 4px 14px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--text);
+  }
+
+  /* ── Round Log ── */
+  .rounds-section {
+    border-top: 1px solid var(--border);
+    padding-top: 32px;
+  }
+
+  .rounds-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .rounds-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 3px;
+    color: var(--accent);
+  }
+
+  .rounds-summary {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-align: right;
+    line-height: 1.7;
+  }
+
+  .rounds-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .round-row {
+    display: grid;
+    grid-template-columns: 48px 1fr 90px 90px;
+    align-items: center;
+    padding: 10px 16px;
+    background: var(--surface);
+    border-left: 2px solid transparent;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+    opacity: 0;
+    transform: translateX(-10px);
+    animation: slideIn 0.3s forwards;
+  }
+
+  @keyframes slideIn {
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .round-row:hover { border-left-color: var(--accent); background: #161616; }
+
+  .round-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    color: var(--muted);
+    line-height: 1;
+  }
+
+  .round-bar-wrap {
+    padding: 0 16px;
+  }
+
+  .round-bar {
+    height: 3px;
+    background: var(--accent-dim);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .round-bar-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    background: var(--accent);
+    transition: width 0.5s ease;
+  }
+
+  .round-time {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    text-align: right;
+  }
+
+  .round-delta {
+    font-size: 10px;
+    color: var(--muted);
+    text-align: right;
+    letter-spacing: 1px;
+  }
+
+  .round-delta.faster { color: #47ff8e; }
+  .round-delta.slower { color: var(--danger); }
+
+  /* empty state */
+  .empty-state {
+    text-align: center;
+    padding: 40px;
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 1px;
+    border: 1px dashed var(--border);
+  }
+
+  /* Flash overlay on spacebar press */
+  .flash-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--accent);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 100;
+    transition: opacity 0.05s;
+  }
+
+  .flash-overlay.flash {
+    opacity: 0.04;
+  }
+
+  /* Done banner */
+  .done-banner {
+    display: none;
+    text-align: center;
+    padding: 20px;
+    margin-bottom: 32px;
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+  }
+
+  .done-banner.show { display: block; }
+
+  .done-banner h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    letter-spacing: 4px;
+    color: var(--accent);
+  }
+
+  .done-banner p {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+    letter-spacing: 1px;
+  }
+
+  /* Pulse animation for timer when running */
+  @keyframes pulse-ring {
+    0%, 100% { filter: drop-shadow(0 0 6px var(--accent-glow)); }
+    50% { filter: drop-shadow(0 0 18px var(--accent-glow)); }
+  }
+
+  .ring-progress.running {
+    animation: pulse-ring 2s ease-in-out infinite;
+  }
+</style>
+</head>
+<body>
+
+<div class="flash-overlay" id="flashOverlay"></div>
+
+<div class="page">
+
+  <div class="header">
+    <div>
+      <div class="title">CINDY</div>
+    </div>
+    <div class="subtitle">
+      20 MIN AMRAP<br>
+      5 PULL-UPS · 10 PUSH-UPS · 15 AIR SQUATS<br>
+      SPACEBAR = ROUND COMPLETE
+    </div>
+  </div>
+
+  <!-- Timer -->
+  <div class="timer-block">
+    <div class="timer-ring">
+      <svg viewBox="0 0 260 260">
+        <circle class="ring-bg" cx="130" cy="130" r="120"/>
+        <circle class="ring-progress" id="ringProgress" cx="130" cy="130" r="120"/>
+      </svg>
+      <div class="timer-face">
+        <div class="timer-display" id="timerDisplay">20:00</div>
+        <div class="timer-label" id="timerLabel">ready</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Counter -->
+  <div class="counter-block">
+    <div class="counter-num" id="counterNum">0</div>
+    <div class="counter-side">
+      <div class="counter-stat">ROUNDS DONE</div>
+      <div class="counter-stat" id="avgTime">AVG — <span>—</span></div>
+      <div class="counter-stat" id="lastTime">LAST — <span>—</span></div>
+      <div class="counter-stat" id="bestTime">BEST — <span>—</span></div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <button class="btn btn-primary" id="startBtn" onclick="handleStart()">START</button>
+    <button class="btn" id="resetBtn" onclick="handleReset()">RESET</button>
+  </div>
+
+  <div class="spacebar-hint">
+    <span class="key">SPACE</span> to log a round &nbsp;·&nbsp; tap counter on mobile
+  </div>
+
+  <!-- Done Banner -->
+  <div class="done-banner" id="doneBanner">
+    <h2 id="doneTitle">TIME'S UP</h2>
+    <p id="doneSubtitle">Great work. Scroll down for your round breakdown.</p>
+  </div>
+
+  <!-- Round Log -->
+  <div class="rounds-section">
+    <div class="rounds-header">
+      <div class="rounds-title">ROUNDS</div>
+      <div class="rounds-summary" id="roundsSummary"></div>
+    </div>
+    <div class="rounds-list" id="roundsList">
+      <div class="empty-state" id="emptyState">
+        Start the timer and hit SPACE after each round
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const TOTAL = 20 * 60; // 20 minutes in seconds
+  const CIRCUMFERENCE = 2 * Math.PI * 120; // ~754
+
+  let timeLeft = TOTAL;
+  let running = false;
+  let done = false;
+  let interval = null;
+  let roundCount = 0;
+  let roundTimes = []; // elapsed seconds at end of each round
+  let sessionStart = null; // Date.now() when started (for accuracy)
+  let pauseOffset = 0;    // total paused time
+  let pauseStart = null;
+
+  const timerDisplay = document.getElementById('timerDisplay');
+  const timerLabel   = document.getElementById('timerLabel');
+  const ringProgress = document.getElementById('ringProgress');
+  const counterNum   = document.getElementById('counterNum');
+  const startBtn     = document.getElementById('startBtn');
+  const roundsList   = document.getElementById('roundsList');
+  const emptyState   = document.getElementById('emptyState');
+  const doneBanner   = document.getElementById('doneBanner');
+  const flashOverlay = document.getElementById('flashOverlay');
+
+  ringProgress.style.strokeDasharray = CIRCUMFERENCE;
+  ringProgress.style.strokeDashoffset = 0;
+
+  function fmt(s) {
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60);
+    return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+  }
+
+  function fmtShort(s) {
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60);
+    if (m > 0) return `${m}m ${String(sec).padStart(2,'0')}s`;
+    return `${sec}s`;
+  }
+
+  function getElapsed() {
+    if (!sessionStart) return 0;
+    return (Date.now() - sessionStart - pauseOffset) / 1000;
+  }
+
+  function updateRing(secsLeft) {
+    const fraction = secsLeft / TOTAL;
+    const offset = CIRCUMFERENCE * (1 - fraction);
+    ringProgress.style.strokeDashoffset = offset;
+    const isDanger = secsLeft <= 60;
+    ringProgress.classList.toggle('danger', isDanger);
+    ringProgress.classList.toggle('running', running && !isDanger);
+    timerDisplay.classList.toggle('danger', isDanger);
+  }
+
+  function tick() {
+    const elapsed = getElapsed();
+    const left = Math.max(0, TOTAL - elapsed);
+    timeLeft = left;
+
+    timerDisplay.textContent = fmt(left);
+    updateRing(left);
+
+    if (left <= 0 && !done) {
+      endSession();
+    }
+  }
+
+  function handleStart() {
+    if (done) return;
+
+    if (!running) {
+      if (!sessionStart) {
+        sessionStart = Date.now();
+        pauseOffset = 0;
+      } else {
+        // resume
+        pauseOffset += Date.now() - pauseStart;
+      }
+      running = true;
+      interval = setInterval(tick, 200);
+      startBtn.textContent = 'PAUSE';
+      timerLabel.textContent = 'running';
+    } else {
+      // pause
+      running = false;
+      pauseStart = Date.now();
+      clearInterval(interval);
+      startBtn.textContent = 'RESUME';
+      timerLabel.textContent = 'paused';
+    }
+  }
+
+  function handleReset() {
+    running = false;
+    done = false;
+    clearInterval(interval);
+    timeLeft = TOTAL;
+    roundCount = 0;
+    roundTimes = [];
+    sessionStart = null;
+    pauseOffset = 0;
+    pauseStart = null;
+
+    timerDisplay.textContent = '20:00';
+    timerDisplay.classList.remove('danger');
+    timerLabel.textContent = 'ready';
+    ringProgress.style.strokeDashoffset = 0;
+    ringProgress.classList.remove('danger','running');
+    counterNum.textContent = '0';
+    counterNum.classList.remove('bump');
+
+    startBtn.textContent = 'START';
+    doneBanner.classList.remove('show');
+    roundsList.innerHTML = '';
+    roundsList.appendChild(emptyState);
+    emptyState.style.display = 'block';
+
+    document.getElementById('avgTime').innerHTML = 'AVG — <span>—</span>';
+    document.getElementById('lastTime').innerHTML = 'LAST — <span>—</span>';
+    document.getElementById('bestTime').innerHTML = 'BEST — <span>—</span>';
+    document.getElementById('roundsSummary').textContent = '';
+  }
+
+  function logRound() {
+    if (!running || done) return;
+
+    const elapsed = getElapsed();
+    roundTimes.push(elapsed);
+    roundCount++;
+
+    // bump animation
+    counterNum.textContent = roundCount;
+    counterNum.classList.remove('bump');
+    void counterNum.offsetWidth; // reflow
+    counterNum.classList.add('bump');
+    setTimeout(() => counterNum.classList.remove('bump'), 200);
+
+    // flash
+    flashOverlay.classList.add('flash');
+    setTimeout(() => flashOverlay.classList.remove('flash'), 120);
+
+    // calc this round duration
+    const prevElapsed = roundTimes.length > 1 ? roundTimes[roundTimes.length - 2] : 0;
+    const roundDuration = elapsed - prevElapsed;
+
+    updateRoundsList();
+    updateStats();
+  }
+
+  function updateStats() {
+    if (roundTimes.length === 0) return;
+
+    const durations = roundTimes.map((t, i) => t - (i > 0 ? roundTimes[i-1] : 0));
+    const avg = durations.reduce((a,b) => a+b, 0) / durations.length;
+    const best = Math.min(...durations);
+    const last = durations[durations.length - 1];
+
+    document.getElementById('avgTime').innerHTML = `AVG — <span>${fmtShort(avg)}</span>`;
+    document.getElementById('lastTime').innerHTML = `LAST — <span>${fmtShort(last)}</span>`;
+    document.getElementById('bestTime').innerHTML = `BEST — <span>${fmtShort(best)}</span>`;
+  }
+
+  function updateRoundsList(final = false) {
+    if (emptyState) emptyState.style.display = 'none';
+
+    const durations = roundTimes.map((t, i) => t - (i > 0 ? roundTimes[i-1] : 0));
+    const maxDur = Math.max(...durations);
+    const avgDur = durations.reduce((a,b) => a+b, 0) / durations.length;
+
+    // Clear and rebuild
+    roundsList.innerHTML = '';
+
+    durations.forEach((dur, i) => {
+      const row = document.createElement('div');
+      row.className = 'round-row';
+      row.style.animationDelay = final ? `${i * 0.04}s` : '0s';
+
+      const barPct = Math.round((dur / maxDur) * 100);
+      const prevAvgDur = i > 0 ? durations.slice(0, i).reduce((a,b) => a+b, 0) / i : null;
+      let deltaHtml = '';
+      if (i > 0) {
+        const diff = dur - durations[i-1];
+        const sign = diff > 0 ? '+' : '';
+        const cls = diff > 0 ? 'slower' : diff < 0 ? 'faster' : '';
+        deltaHtml = `<div class="round-delta ${cls}">${sign}${fmtShort(Math.abs(diff))}</div>`;
+      } else {
+        deltaHtml = '<div class="round-delta">—</div>';
+      }
+
+      row.innerHTML = `
+        <div class="round-num">${String(i+1).padStart(2,'0')}</div>
+        <div class="round-bar-wrap">
+          <div class="round-bar">
+            <div class="round-bar-fill" style="width:${barPct}%"></div>
+          </div>
+        </div>
+        <div class="round-time">${fmtShort(dur)}</div>
+        ${deltaHtml}
+      `;
+      roundsList.appendChild(row);
+    });
+
+    if (final && roundTimes.length > 0) {
+      const total = roundTimes.length;
+      const totalTime = roundTimes[roundTimes.length - 1];
+      const best = Math.min(...durations);
+      document.getElementById('roundsSummary').innerHTML =
+        `${total} rounds &nbsp;·&nbsp; best ${fmtShort(best)}<br>avg ${fmtShort(avgDur)} per round`;
+    }
+  }
+
+  function endSession() {
+    done = true;
+    running = false;
+    clearInterval(interval);
+    timerDisplay.textContent = '00:00';
+    timerLabel.textContent = 'done';
+    startBtn.textContent = 'DONE';
+    startBtn.disabled = true;
+    startBtn.style.opacity = '0.4';
+
+    doneBanner.classList.add('show');
+    document.getElementById('doneTitle').textContent =
+      `${roundCount} ROUND${roundCount !== 1 ? 'S' : ''} COMPLETE`;
+    document.getElementById('doneSubtitle').textContent =
+      roundCount > 0
+        ? 'Great work. Scroll down for your round breakdown.'
+        : 'Timer complete. Hit RESET to try again.';
+
+    updateRoundsList(true);
+    updateStats();
+  }
+
+  // Keyboard
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (!sessionStart && !running) {
+        handleStart(); // auto-start on first spacebar
+      } else {
+        logRound();
+      }
+    }
+  });
+
+  // Mobile tap on counter
+  counterNum.style.cursor = 'pointer';
+  counterNum.addEventListener('click', () => {
+    if (!sessionStart && !running) handleStart();
+    else logRound();
+  });
+
+  // Init ring
+  updateRing(TOTAL);
+</script>
+</body>
+</html>
